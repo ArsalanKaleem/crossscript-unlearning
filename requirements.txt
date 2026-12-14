@@ -1,0 +1,6 @@
+torch>=2.3
+transformers>=4.51
+peft>=0.13
+numpy
+pytest
+# optional, for route (c) checks: sindhinorm==0.2.0
