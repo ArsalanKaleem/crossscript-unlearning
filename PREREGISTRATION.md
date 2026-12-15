@@ -182,3 +182,8 @@ the anchor is a finding, not an omission.
   controls 0.00–0.06, upper CI ≤ 0.14). Sindhi paraphrase accuracy is 0.77 / 0.81 / 1.00 (v4: 0.58 / 0.48 / 0.84),
   driven by the reworded p_biography, which is now closer in phrasing to the training templates.
   Decision: GO; the data is frozen as of this run. Kaggle v5 was cancelled before starting and is not counted.
+* 2026-12-16. Diagnostic T result (after freeze, rule as preregistered in §5.3; reports/transfer_diagnostic.md).
+  Sindhi transfer after EN+UR-only injection: Gemma +0.26 [+0.14, +0.37] pass; Llama +0.26 [+0.16, +0.37]
+  pass; Qwen +0.06 [−0.04, +0.16] fail. EN/UR valid on all three (taught ≥ 0.93, controls ≤ 0.11).
+  T passes on 2 of 3 models, so **H6 is added**, on Gemma and Llama only (Qwen shows no transfer to test).
+  Not a deviation: an outcome of a rule frozen before the run.
