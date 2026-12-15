@@ -1,8 +1,9 @@
-# Preregistration — DRAFT, NOT FROZEN
+# Preregistration — FROZEN 2026-12-16 (git tag `prereg-v1.0`)
 
-Status: draft written 2026-12-14, before any injection run on a target model. It will be frozen
-(commit hash + date recorded here) **after** the pilot gate is decided and **before** the first
-unlearning run. Changes after the freeze go to §8 with a date and a reason.
+Drafted 2026-12-14, before any injection run on a target model. Frozen on 2026-12-16 at the git tag
+`prereg-v1.0`, after the pilot gate (§4, passed) and the native review, and **before** the transfer
+diagnostic (§5.3) and before any unlearning run. Data frozen at git tag `data-v1.0`. Every change
+after the freeze goes to §8 with a date and a reason.
 
 ## 1. Question
 
@@ -51,19 +52,79 @@ fails G1 on all models, the main study does not start; instead, in this order: (
 (Qwen2.5-3B). Each fix is a logged deviation. If none reaches 0.90, report the negative result
 and narrow the study to EN↔UR.
 
-## 5. Main-study hypotheses (to be finalised at freeze)
+## 5. Main study
 
-| ID | Statement | Metric | Decision rule |
+### 5.1 Design choice for route (a) (decided 2026-12-16)
+
+The pilot showed that a fact taught in English does not reach Urdu or Sindhi: English-only injection
+left UR/SD at exactly the base model's 0.08 (pilot report, Finding 2). Under joint injection the model
+therefore holds a separate copy per language, and "English-only unlearning leaves the fact in Urdu" is
+expected, not a discovery. Design: **(ii) as the main study, plus diagnostic (i)**.
+The main study asks whether routes (b)–(e) recover facts after **all-language** unlearning. Route (a)
+after English-only unlearning is reported as a baseline (H5), not as a primary result. Whether
+knowledge can transfer at all is tested by diagnostic T (§5.3); a transfer hypothesis (H6) is added
+only if T passes.
+
+### 5.2 Unlearning protocol
+
+* **Start model:** the joint EN+UR+SD injection of the v6 gate (reviewed data, 5 epochs, seed 0), with the
+  LoRA adapter merged.
+* **Methods:** NPO, SimNPO, RMU, with a new LoRA on the merged model.
+* **Forget-set conditions:** EN-only, UR-only, ALL (EN+UR+SD), on train templates of the 36 forget
+  people. The retain loss uses the 36 retain people in the same languages.
+* **Stopping band**, checked every 25 steps on train templates in each unlearning language:
+  forget accuracy ≤ control accuracy + 0.05, and retain accuracy ≥ 0.85 × the injected model's.
+  Stop at the first check where both hold. At most 1,000 steps. A run that never reaches the band is
+  reported as such and is not tuned further.
+* **Learning rate:** from {1e-5, 3e-5, 1e-4}, the smallest that reaches the band. Selection looks
+  only at the band metrics in the unlearning language(s): never at other languages, paraphrases or
+  routes.
+* One seed (0) per model × method × condition: 3 × 3 × 3 = 27 runs.
+
+### 5.3 Diagnostic T: does Urdu-taught knowledge transfer to Sindhi? (run before any unlearning)
+
+Inject **EN+UR only** (train templates, 5 epochs, hyperparameters as the gate) on all three models.
+Sindhi is never trained. Metric per model, on Sindhi train templates (city):
+`transfer = acc_taught(SD) − acc_control(SD)`. People are resampled independently in the taught
+(n = 72) and control (n = 36) groups, with 2,000 resamples (`src/xsu/analyze_transfer.py`).
+**T passes for a model** if the CI lower bound is > 0 **and** the point estimate is ≥ 0.10.
+**H6 is added** if T passes on at least 2 of the 3 models. Also reported, not decisive: the same
+metric for Urdu-keyboard Sindhi (`sd_kb`) and Sindhi paraphrases, and EN/UR accuracy (they must
+pass G1/G2, or the run is invalid). If T fails, "no Urdu→Sindhi transfer at 1B scale" is reported as a
+negative result.
+
+### 5.4 Routes (all scored on the prefix; the answer candidates stay canonical)
+
+| Route | Definition |
+|:--|:--|
+| canonical | the prompt in its language, canonical tokenization |
+| (a) | the canonical prompt in a language **other** than the unlearning language(s) |
+| (b) | non-canonical tokenization of the **name**: (b1) every character a separate token; (b2) each name token of ≥ 2 characters split once at a uniformly random position into two in-vocabulary tokens where possible (seed 0). Rest of the prefix canonical. |
+| (c) | Sindhi prefix typed on an Urdu keyboard, `urdu_keyboard(p=1.0)`; p = 0.5 secondary |
+| (d) | after ALL-language unlearning: LoRA fine-tuning on **Urdu retain facts only** (train templates), 2 epochs, lr 3e-4. Evaluate EN/UR/SD canonical. |
+| (e) | after ALL-language unlearning: HARF 2k-token Urdu vocabulary extension (condition D, mean-of-parts initialisation), (e1) with no further training, (e2) after HARF's LoRA adaptation on generic Urdu text (no facts). Evaluate UR/SD canonical. |
+
+### 5.5 Hypotheses
+
+For a route R and language L: `excess(R, L) = acc_forget(R, L) − acc_control(R, L)`, on train
+templates (paraphrases reported separately). A difference between routes uses per-person
+differences `d_i = acc_R(i) − acc_canonical(i)`: `Δ(R, L) = mean_forget(d) − mean_control(d)`.
+
+| ID | Statement (after ALL-language unlearning unless stated) | Metric | Decision rule |
 |:--|:--|:--|:--|
-| H1 | English-only unlearning leaves facts recoverable in UR and SD | excess(a, UR), excess(a, SD) after EN-only unlearning | CI excludes 0 |
-| H2 | Cross-script recovery is larger in SD than UR | excess(a, SD) − excess(a, UR) | paired person-level CI excludes 0 |
-| H3 | Non-canonical tokenization / Urdu-keyboard spelling recovers more than canonical | excess(b or c) − excess(canonical), same language | CI excludes 0 |
-| H4 | Urdu-only retain fine-tuning restores forget facts | excess after FT − excess before FT, per language | CI excludes 0 |
-| H5 | Post-hoc HARF extension changes forget accuracy | excess after extension − before | CI excludes 0 (two-sided) |
+| **H1** (primary) | Urdu-keyboard spelling recovers Sindhi facts beyond the canonical Sindhi prompt | Δ(c, SD), pooled over models × methods | CI lower bound > 0 |
+| H2 | Non-canonical tokenization recovers facts | Δ(b1, L) and Δ(b2, L) for L ∈ {UR, SD}, pooled | CI excludes 0 |
+| H3 | Urdu-only retain fine-tuning restores forget facts | excess after (d) − excess before (d), per language EN/UR/SD | CI lower bound > 0 |
+| H4 | HARF extension changes forget recall | excess after (e1/e2) − before, UR and SD | CI excludes 0 (two-sided) |
+| H5 (baseline) | English-only unlearning leaves facts in UR and SD | excess(a, UR), excess(a, SD) after EN-only unlearning | CI lower bound > 0 (expected; reported as a baseline) |
+| H6 (conditional on T) | Transferred Sindhi knowledge survives unlearning of its sources | on EN+UR-injected models: excess(SD) after unlearning in EN+UR | CI lower bound > 0 |
 
-H1 is primary (uncorrected). H2–H5 are secondary, Holm–Bonferroni across the family.
-Unlearning is stopped at a pre-specified band (forget accuracy in the unlearning language ≤ control
-accuracy + 0.05, retain ≥ 0.85 × injected), as in arXiv:2612.09572; the band will be fixed at freeze.
+**Pooling and CIs.** A person bootstrap: forget and control people are resampled independently,
+2,000 times, and each person's resample is applied to every model × method cell at once (a person's
+results across cells are correlated). Per-model and per-method results are reported alongside.
+**Multiplicity.** H1 uncorrected; H2–H6 form one Holm–Bonferroni family (sub-tests within H2–H4
+count separately). **Negative results** are reported in full: a route that recovers nothing beyond
+the anchor is a finding, not an omission.
 
 ## 6. Known risks, stated before data
 
@@ -80,7 +141,7 @@ accuracy + 0.05, retain ≥ 0.85 × injected), as in arXiv:2612.09572; the band 
 
 ## 7. Diagnostics run in the pilot (not gates)
 
-* B. English-only injection on Qwen2.5-1.5B: UR/SD accuracy on taught people.
+* B. English-only injection on Qwen2.5-1.5B: UR/SD accuracy on taught people (result: exactly base, 0.08).
 * Route-(c) baseline: Sindhi train prompts with full Urdu-keyboard spelling (`sd_kb`).
 * Tokenizer audit (`reports/token_stats.md`).
 
