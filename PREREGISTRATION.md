@@ -117,3 +117,7 @@ accuracy + 0.05, retain ≥ 0.85 × injected), as in arXiv:2612.09572; the band 
   (Sindhi), which fails on all three models, was judged correct: that weakness is not a translation error.
   The reviewer then offered a more natural wording, which is now used: سوانح عمري موجب، {name} جو جنم
   شهر {answer} آهي. (was: … جي جنم ڀومي …). The v4 p_biography numbers are therefore on the old wording.
+* 2026-12-15. Gate result v6 (reviewed data): G0–G2 pass on all three models (taught 1.00 in EN/UR/SD;
+  controls 0.00–0.06, upper CI ≤ 0.14). Sindhi paraphrase accuracy is 0.77 / 0.81 / 1.00 (v4: 0.58 / 0.48 / 0.84),
+  driven by the reworded p_biography, which is now closer in phrasing to the training templates.
+  Decision: GO; the data is frozen as of this run. Kaggle v5 was cancelled before starting and is not counted.
