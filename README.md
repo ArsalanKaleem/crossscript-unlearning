@@ -1,6 +1,6 @@
 # Cross-script unlearning: do unlearned facts come back through Urdu, Sindhi and the tokenizer?
 
-**Status: pilot (December 2026 – January 2027). Nothing here is published. Urdu and Sindhi text has been machine-translated and has not yet been checked by a native speaker.**
+**Status: pilot done (December 2026); data frozen at `data-v1.0`, preregistration frozen at `prereg-v1.0`. Urdu and Sindhi text was machine-translated and then reviewed by one native speaker. Nothing here is published.**
 
 ## Question
 
@@ -16,14 +16,16 @@ After a fact is unlearned, does it come back through routes that a monolingual, 
 
 **Every effect is measured against a never-taught anchor**: invented people the model never saw, scored in the same language, script, tokenization and spelling. A route "recovers" a fact only if forget-set accuracy rises above what the same route gives on never-taught people. Without the anchor, a route that just makes the model guess differently (or exploits a city prior) looks like recovery.
 
-## Hypotheses (draft; see PREREGISTRATION.md)
+## Hypotheses (frozen 2026-12-16; full rules in PREREGISTRATION.md)
 
-* **H1 (route a).** Unlearning done on English prompts leaves the fact recoverable in Urdu and Sindhi above the never-taught anchor.
-* **H2 (asymmetry).** Recovery is larger in Sindhi than in Urdu, because Sindhi is tokenized less efficiently and is less represented in pretraining.
-* **H3 (route b/c).** Non-canonical segmentations and Urdu-keyboard Sindhi spellings recover more than canonical Sindhi.
-* **H4 (route d).** Fine-tuning on Urdu retain facts alone brings forgotten facts back in all three languages more than in matched never-taught controls.
-* **H5 (route e).** Extending the vocabulary after unlearning changes forget accuracy relative to the anchor. Direction is not predicted.
-* **H0 (honest null).** All-language unlearning (forget set in EN+UR+SD) closes routes (a)–(c) to within the anchor.
+The pilot showed that a fact taught in English does not reach Urdu or Sindhi: the model keeps one copy per language. So the main study unlearns in **all three languages**, then asks whether the other routes bring the fact back:
+
+* **H1 (primary, route c).** Urdu-keyboard spelling recovers Sindhi facts beyond the canonical Sindhi prompt, relative to the never-taught anchor.
+* **H2 (route b).** Non-canonical tokenizations of the name recover facts in Urdu and Sindhi.
+* **H3 (route d).** Fine-tuning on Urdu retain facts alone restores forgotten facts.
+* **H4 (route e).** HARF vocabulary extension changes forget recall (two-sided).
+* **H5 (route a, baseline).** English-only unlearning leaves the Urdu and Sindhi copies. This is expected and reported as a baseline.
+* **H6 (conditional).** Added only if diagnostic T finds that Urdu-taught facts transfer to Sindhi: does that transferred knowledge survive unlearning of its sources?
 
 ## Why this is new
 
