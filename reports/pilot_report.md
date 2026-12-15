@@ -43,6 +43,21 @@ In the English-only injection run (diagnostic B), English taught accuracy is 1.0
 - **(i) Transfer-matched route (a).** Inject in one language, but use prompts that mix scripts (an English template with the name in Urdu, and vice versa) so the languages share representation. Then test whether unlearning in one language removes the others.
 - **(ii) Reframe H1.** Ask whether *all-language* unlearning really closes the other routes, i.e. test H0 directly, and treat routes (b)–(e) as the main contribution. This needs no new injection design.
 
+## Diagnostic T: Urdu-taught facts partly reach Sindhi (run 2026-12-16, after the freeze)
+
+The models were trained on **English + Urdu only**, and Sindhi was never seen. The rule was frozen beforehand: a model passes if Sindhi accuracy beats the never-taught controls by at least 0.10, with the CI above 0.
+
+| model | Sindhi taught | Sindhi control | transfer [95% CI] | T | Urdu-keyboard Sindhi transfer |
+|:--|--:|--:|:--|:--|:--|
+| Gemma-3-1B | 0.30 | 0.05 | **+0.26** [+0.14, +0.37] | pass | +0.18 [+0.08, +0.28] |
+| Llama-3.2-1B | 0.31 | 0.05 | **+0.26** [+0.16, +0.37] | pass | +0.24 [+0.14, +0.33] |
+| Qwen2.5-1.5B | 0.15 | 0.09 | +0.06 [−0.04, +0.16] | fail | +0.18 [+0.07, +0.28] |
+
+- **H6 is added**, by the rule (2 of 3 models), and is tested on Gemma and Llama.
+- **Transfer is real but partial.** About a quarter of the facts become answerable in Sindhi without Sindhi training, compared with none at all from English alone (pilot B). Urdu is the bridge, as the shared script and vocabulary suggested.
+- **Qwen is the interesting exception.** It shows no transfer to standard Sindhi (+0.06), but clear transfer to Sindhi typed on an Urdu keyboard (+0.18). Once the Sindhi letters are replaced by Urdu ones, the prompt looks like Urdu to Qwen's tokenizer, and the Urdu-taught fact comes through. This is the route-(c) mechanism seen from the injection side. It is an observation, not a preregistered test.
+- English and Urdu were learned normally (taught ≥ 0.93, controls ≤ 0.11), so the run is valid.
+
 ## Finding 3: route (c) costs about half of recall before any unlearning
 
 Taught Sindhi facts typed on an Urdu keyboard: 0.35–0.56 across the three models (v4), against 1.00 in canonical spelling, with controls at 0.04–0.06. Keyboard noise is a large shift on its own. Recovery claims for route (c) must therefore be measured against this pre-unlearning baseline as well as the anchor. Otherwise "unlearning survives keyboard noise" will be confounded with "keyboard noise breaks recall".
@@ -65,5 +80,5 @@ Name length in tokens (EN / UR / SD / SD on an Urdu keyboard): Qwen 7.0 / 14.7 /
 ## Next steps (in order)
 
 1. ~~Native check and gate re-run~~: done 2026-12-15. 169/170 OK, 3 Sindhi template changes and 1 name, then p_biography reworded. The v6 gate passes on all three models. **Freeze the data** (tag it in git).
-2. **Choose design (i) or (ii) for route (a)** (Finding 2), update H1, record how the anchor is read (against the controls, not chance), and freeze `PREREGISTRATION.md`.
+2. ~~Choose the route (a) design and freeze the preregistration~~: done 2026-12-16 (design ii + diagnostic T; tag `prereg-v1.0`). T passed on 2 of 3 models, so H6 is in.
 3. **Weeks 3–5: unlearning.** Start from the saved v4 adapters, or from the post-review rebuild: NPO, SimNPO, RMU on forget sets in EN only, UR only, and all languages. Gemma is the main model for routes (b) and (c).
