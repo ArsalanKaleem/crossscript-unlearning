@@ -7,7 +7,7 @@ import zipfile
 
 root = pathlib.Path(__file__).resolve().parents[1]
 files = (list(root.glob("src/xsu/*.py")) + list(root.glob("data/multiscript/*"))
-         + [root / "kaggle/run_pilot.sh", root / "kaggle/README.md", root / "PREREGISTRATION.md"])
+         + list(root.glob("kaggle/*.sh")) + [root / "kaggle/README.md", root / "PREREGISTRATION.md"])
 for sh in root.glob("kaggle/*.sh"):  # bash on Kaggle rejects CRLF (v3 failed this way)
     assert b"\r\n" not in sh.read_bytes(), f"{sh} has CRLF line endings"
 out = root / "kaggle_bundle.zip"
