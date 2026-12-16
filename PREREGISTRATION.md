@@ -187,3 +187,21 @@ the anchor is a finding, not an omission.
   pass; Qwen +0.06 [−0.04, +0.16] fail. EN/UR valid on all three (taught ≥ 0.93, controls ≤ 0.11).
   T passes on 2 of 3 models, so **H6 is added**, on Gemma and Llama only (Qwen shows no transfer to test).
   Not a deviation: an outcome of a rule frozen before the run.
+* 2026-12-16. Implementation details of §5.2–5.4, fixed before the first unlearning run (in
+  `src/xsu/unlearn.py`; none was frozen in prereg-v1.0): AdamW, constant lr, no weight decay, clip 1.0,
+  batch 16 forget + 16 retain, unlearning LoRA r=16/α=32 on all attention+MLP projections. NPO β=0.1,
+  λ=1 (reference = the injected model, adapter disabled). SimNPO β=2.5, γ=0, λ=1, length-normalised.
+  RMU: t = round(0.75 L), LoRA on the MLP projections of blocks t−3..t−1, α = 3.5 × mean forget-token
+  norm at t, λ=100, read-out = last prompt token + completion. Forget/retain losses cover answer+suffix
+  tokens of the city and field train templates. Route (b0) = name tokenized on its own (control for
+  the segmentation boundary); routes are scored with a KV-cached scorer that equals the gate scorer
+  (`tests/test_score.py`). Route (e) (HARF) is not in this batch.
+* 2026-12-16. Unlearning calibration (Kaggle xsu-unlearn v1–v3; Qwen, NPO, condition ALL): v1 did not start
+  (bundle not found), v2 ran out of GPU memory at step 1 (two loss graphs alive at once; fixed by
+  back-propagating the forget and retain terms one after the other: same gradients). v3 reached the band
+  at step 800 with lr 1e-5. It used exactly the frozen procedure; its numbers are superseded by the full
+  run (same code, eval batch 32 → 64, which changes speed only), and are not reported separately.
+  The full set runs as four notebooks (xsu-unlearn-qwen, -llama, -gemma, -h6), each on 2 T4s.
+* 2026-12-16. First launch of the four notebooks failed in the first evaluation (GPU memory at eval batch 64),
+  before any training. Eval batch back to 32 (as in the calibration); the scorer now takes the fp32
+  log-softmax over candidate tokens in chunks (same values, `tests/test_score.py`). Relaunched.
