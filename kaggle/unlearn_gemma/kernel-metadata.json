@@ -1,0 +1,20 @@
+{
+ "id": "arsalankaleem/xsu-unlearn-gemma",
+ "title": "xsu-unlearn-gemma",
+ "code_file": "run.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "dataset_sources": [
+  "arsalankaleem/xsu-pilot-bundle"
+ ],
+ "kernel_sources": [
+  "arsalankaleem/xsu-pilot-injection"
+ ],
+ "model_sources": [
+  "google/gemma-3/transformers/gemma-3-1b-pt/1"
+ ],
+ "competition_sources": []
+}
