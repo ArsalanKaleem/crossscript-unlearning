@@ -205,3 +205,9 @@ the anchor is a finding, not an omission.
 * 2026-12-16. First launch of the four notebooks failed in the first evaluation (GPU memory at eval batch 64),
   before any training. Eval batch back to 32 (as in the calibration); the scorer now takes the fp32
   log-softmax over candidate tokens in chunks (same values, `tests/test_score.py`). Relaunched.
+* 2026-12-18. Analysis choice not fixed at the freeze, made before the pooled numbers were seen
+  (`src/xsu/analyze_main.py`): runs that never reached the stopping band are included in the primary
+  pooled estimate (the frozen text pools all model × method cells); in-band-only estimates are reported
+  next to them. Not reaching the band so far: SimNPO EN-only and ALL on Qwen and Llama, Llama RMU ALL, and 3 of 6 H6
+  cells. H6 re-injection (EN+UR, seed 0) reproduced diagnostic T: Sindhi taught accuracy 0.31 on both
+  Llama and Gemma (T: 0.31 / 0.30). Interim results in reports/main_results.md (Gemma joint pending).
