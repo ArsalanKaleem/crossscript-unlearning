@@ -211,3 +211,7 @@ the anchor is a finding, not an omission.
   next to them. Not reaching the band so far: SimNPO EN-only and ALL on Qwen and Llama, Llama RMU ALL, and 3 of 6 H6
   cells. H6 re-injection (EN+UR, seed 0) reproduced diagnostic T: Sindhi taught accuracy 0.31 on both
   Llama and Gemma (T: 0.31 / 0.30). Interim results in reports/main_results.md (Gemma joint pending).
+* 2026-12-19. Gemma-3-1B (joint) finished; reports/main_results.md now pools all three models (no longer
+  interim). On Gemma no ALL-language run reached the band (English forget stayed at 0.18–0.37 after
+  1,000 steps at lr 1e-4); EN-only SimNPO/RMU and UR-only RMU missed it too. Its ALL lane took 11.4 h,
+  close to Kaggle's 12-hour session limit.
