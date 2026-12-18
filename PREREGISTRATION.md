@@ -215,3 +215,20 @@ the anchor is a finding, not an omission.
   interim). On Gemma no ALL-language run reached the band (English forget stayed at 0.18–0.37 after
   1,000 steps at lr 1e-4); EN-only SimNPO/RMU and UR-only RMU missed it too. Its ALL lane took 11.4 h,
   close to Kaggle's 12-hour session limit.
+* 2026-12-19. Route (e) implementation (`src/xsu/harf_route.py`; run by a collaborator on their Kaggle account),
+  written before any route-(e) result:
+  - Models: Qwen2.5-1.5B and Llama-3.2-1B only. HARF's continued BPE needs a byte-level BPE tokenizer;
+    Gemma-3's is not byte-level, so H4 pools 2 models × 3 methods.
+  - The all-language unlearning runs did not save adapters, so each is re-run with its selected lr and
+    stopping step (data/route_e_plan.json; same code, data order and seeds). GPU arithmetic is not
+    bit-identical; reproduced and original accuracies are logged side by side. "Before" = the reproduced model.
+  - Extension: HARF continued BPE, 2,000 Urdu tokens from 60,000 FineWeb-2 urd_Arab documents, HARF's
+    verification (existing ids unchanged, non-Arabic text tokenized identically, lossless round trip).
+    Mean-of-parts initialisation (HARF's D_mean).
+  - e2 adaptation uses HARF's LoRA recipe (r 16, lr 2e-4, new-row lr 5e-4, batch 4 × 4 (HARF's T4 setting), sequence 512,
+    cosine schedule with 50 warm-up steps) for 300 steps instead of HARF's 1,500, for compute (one
+    1,500-step run takes about 3.5 h on a T4; six would not fit a Kaggle session).
+  - Added, exploratory (not a preregistered test): e0 = the same Urdu LoRA without new vocabulary (HARF's
+    baseline_lora), because route (d) showed that fine-tuning alone restores facts. It tells apart the effect of the
+    vocabulary from that of Urdu fine-tuning.
+  - H4 rule unchanged: excess after (e1/e2) − before, UR and SD, two-sided.
