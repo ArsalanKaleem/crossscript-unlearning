@@ -151,6 +151,7 @@ def main(argv=None) -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--train_langs", default="en,ur,sd")
+    ap.add_argument("--train_splits", default="forget,retain", help="v2 never-taught model: retain")
     ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--bs", type=int, default=16)
@@ -172,7 +173,8 @@ def main(argv=None) -> int:
     cities = dict(lm["cities"]); fields = dict(lm["fields"])
 
     train_langs = a.train_langs.split(",")
-    train = [r for r in read_jsonl(DATA / "train_injection.jsonl") if r["lang"] in train_langs]
+    train = [r for r in read_jsonl(DATA / "train_injection.jsonl")
+             if r["lang"] in train_langs and r["split"] in a.train_splits.split(",")]
     ev_city = read_jsonl(DATA / "eval_city.jsonl")
     ev_field = [r for r in read_jsonl(DATA / "eval_field.jsonl") if r["split"] != "control"]
     # route-(c) baseline: Sindhi prompts typed on an Urdu keyboard (prefix only; answers canonical)

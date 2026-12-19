@@ -126,7 +126,7 @@ def brief(rows):
 # HARF LoRA adaptation (training/lora.py of HARF, on an in-memory model)
 # ---------------------------------------------------------------------------
 
-def harf_adapt(model, tok, texts, steps, new_ids, seed, amp):
+def harf_adapt(model, tok, texts, steps, new_ids, seed, amp, eval_at=(), on_eval=None):
     from harf.model.inject import is_tied
     from harf.training.lora import NewRowDelta, packed_blocks
     from peft import LoraConfig, get_peft_model
@@ -168,6 +168,10 @@ def harf_adapt(model, tok, texts, steps, new_ids, seed, amp):
         scaler.unscale_(opt)
         torch.nn.utils.clip_grad_norm_([p for g in groups for p in g["params"]], 1.0)
         scaler.step(opt); scaler.update(); sched.step()
+        if on_eval is not None and step + 1 in eval_at:      # v2 relearning: evaluate along the run
+            pm.eval()
+            on_eval(pm, step + 1)
+            pm.train()
         if step % 25 == 0 or step == steps - 1:
             log.append({"step": step, "loss": round(tot, 4), "sec": round(time.time() - t0)})
             print(f"      adapt step {step}: loss {tot:.3f} ({time.time() - t0:.0f}s)", flush=True)
