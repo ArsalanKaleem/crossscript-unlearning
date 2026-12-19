@@ -232,3 +232,13 @@ the anchor is a finding, not an omission.
     baseline_lora), because route (d) showed that fine-tuning alone restores facts. It tells apart the effect of the
     vocabulary from that of Urdu fine-tuning.
   - H4 rule unchanged: excess after (e1/e2) − before, UR and SD, two-sided.
+* 2026-12-19. Route (e) results received (collaborator's Kaggle run, T4 x2, 4.8 h; `route_e_results.zip`,
+  SHA-256 e2a84be9...). All 6 cells completed. Re-created "before" models matched the original
+  all-language runs to the reported precision in every model x method x language x split, so the
+  re-run is treated as the same model. Extension verified on both tokenizers (2,000 tokens, existing ids
+  unchanged, non-Arabic text identical, 0 round-trip failures; Urdu prompts 24.8 -> 13.9 tokens on Qwen,
+  23.5 -> 14.1 on Llama; Sindhi prompts almost unchanged). H4 is null on all four sub-tests (Holm).
+  Caveat for interpretation: after the extension, Urdu retain recall falls from 1.00 to about 0.2
+  (e1) because taught facts were stored under the old token sequences, so H4 is close to a floor effect
+  in Urdu, like H2. A PyTorch warning that the first scheduler step preceded the optimiser step
+  (GradScaler skipping a step at start) is harmless.
