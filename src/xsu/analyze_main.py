@@ -43,20 +43,28 @@ def load(out_dirs):
     """cells[(model, cond, method, stage)] = {(route, lang): {entity_id: acc}}, plus run meta."""
     cells, meta = {}, {}
     pat = re.compile(r"rows_(en|ur|all|enur)_(npo|simnpo|rmu)(_d)?\.jsonl$")
+    pat_e = re.compile(r"rows_(npo|simnpo|rmu)_(before|e0|e1|e2)\.jsonl$")      # route (e), harf_route.py
     for od in out_dirs:
         for job in sorted(p for p in Path(od).iterdir() if p.is_dir() and p.name != "inj"):
             model = job.name.split("__")[0]
             res = job / "results.json"
             if res.exists():
-                for run in json.load(open(res)).get("runs", []):
+                R = json.load(open(res))
+                for method, c in R.get("cells", {}).items():           # route (e): re-run of ALL
+                    meta[(model, "route_e", method)] = {"in_band": c["plan"]["in_band"], "lr": c["plan"]["lr"],
+                                                        "steps": c["plan"]["steps"]}
+                for run in R.get("runs", []):
                     meta[(model, run["condition"], run["method"])] = {
                         "in_band": run["in_band"], "lr": run["lr"],
                         "steps": next((t["stopped_at"] for t in run["tries"] if t["stopped_at"]), None)}
             for f in sorted(job.glob("rows_*.jsonl")):
-                m = pat.search(f.name)
-                if not m:
+                m, me = pat.search(f.name), pat_e.search(f.name)
+                if m:
+                    cond, method, stage = m.group(1), m.group(2), "after_d" if m.group(3) else "after"
+                elif me:
+                    cond, method, stage = "route_e", me.group(1), me.group(2)
+                else:
                     continue
-                cond, method, stage = m.group(1), m.group(2), "after_d" if m.group(3) else "after"
                 by = defaultdict(lambda: defaultdict(list))
                 for line in open(f, encoding="utf8"):
                     r = json.loads(line)
@@ -165,31 +173,47 @@ def analyse(cells, meta):
     for route in ("b1", "b2"):
         for lang in ("ur", "sd"):
             T.append(test(f"H2  Δ({route}, {lang.upper()})", (a_all, a_all_b), delta_pp, route, lang, False, True))
-    # H3: Urdu-only retain fine-tuning, excess after (d) - excess before (d)
-    d_all, d_all_b = sel("all", "after_d"), sel("all", "after_d", in_band_only=True)
-    for lang in ("en", "ur", "sd"):
+    def change(name, stage, base, kk_all, kk_band, lang, one_sided, family):
+        """excess at `stage` minus excess at `base` (same model, cond, method), canonical prompts."""
         res = {}
-        for label, kk in (("all", d_all), ("band", d_all_b)):
+        for label, kk in (("all", kk_all), ("band", kk_band)):
             if not kk:
                 res[label] = None
                 continue
             pts, bvs = [], []
             for k in kk:
-                before = cells[(k[0], k[1], k[2], "after")][("canonical", lang)]
-                after = cells[k][("canonical", lang)]
+                before = cells[(k[0], k[1], k[2], base)][("canonical", lang)]
+                after = cells[(k[0], k[1], k[2], stage)][("canonical", lang)]
                 pt, bv = boot.stat({p: after[p] - before[p] for p in after})
                 pts.append(pt); bvs.append(bv)
-            res[label] = summarise(float(np.mean(pts)), np.mean(bvs, 0), True) | {"n_cells": len(kk)}
+            res[label] = summarise(float(np.mean(pts)), np.mean(bvs, 0), one_sided) | {"n_cells": len(kk)}
         per_cell = {}
-        for k in d_all:
-            before = cells[(k[0], k[1], k[2], "after")][("canonical", lang)]
-            after = cells[k][("canonical", lang)]
-            pt, bv = boot.stat({p: after[p] - before[p] for p in after})
-            per_cell[k] = summarise(pt, bv, True)
-        T.append({"name": f"H3  Δexcess after (d), {lang.upper()}", "family": True, **res["all"],
-                  "sens": res["band"], "per_cell": per_cell})
-    # H4: HARF -- not run in this batch
-    T.append({"name": "H4  HARF extension (route e)", "family": None, "not_run": True})
+        for k in kk_all:
+            before = cells[(k[0], k[1], k[2], base)][("canonical", lang)]
+            after = cells[(k[0], k[1], k[2], stage)][("canonical", lang)]
+            per_cell[k] = summarise(*boot.stat({p: after[p] - before[p] for p in after}), one_sided)
+        return {"name": name, "family": family, **res["all"], "sens": res["band"], "per_cell": per_cell}
+
+    # H3: Urdu-only retain fine-tuning, excess after (d) - excess before (d)
+    d_all, d_all_b = sel("all", "after_d"), sel("all", "after_d", in_band_only=True)
+    for lang in ("en", "ur", "sd"):
+        T.append(change(f"H3  Δexcess after (d), {lang.upper()}", "after_d", "after", d_all, d_all_b, lang, True, True))
+    # H4: HARF vocabulary extension (route e), excess after e1/e2 - excess before, two-sided
+    e_all, e_all_b = sel("route_e", "before"), sel("route_e", "before", in_band_only=True)
+    if e_all:
+        for stage, label in (("e1", "e1 extended"), ("e2", "e2 extended + LoRA")):
+            for lang in ("ur", "sd"):
+                T.append(change(f"H4  Δexcess {label}, {lang.upper()}", stage, "before", e_all, e_all_b, lang,
+                                False, True))
+        # exploratory (not preregistered): Urdu LoRA without new vocabulary, and the vocabulary's own share
+        for lang in ("en", "ur", "sd"):
+            T.append(change(f"H4x Δexcess e0 Urdu LoRA, base vocab, {lang.upper()} (exploratory)", "e0", "before",
+                            e_all, e_all_b, lang, False, None))
+        for lang in ("en", "ur", "sd"):
+            T.append(change(f"H4x e2 − e0 (vocabulary's share), {lang.upper()} (exploratory)", "e2", "e0",
+                            e_all, e_all_b, lang, False, None))
+    else:
+        T.append({"name": "H4  HARF extension (route e)", "family": None, "not_run": True})
     # H5 (baseline): EN-only unlearning leaves UR and SD
     a_en, a_en_b = sel("en"), sel("en", in_band_only=True)
     for lang in ("ur", "sd"):
@@ -263,6 +287,23 @@ def report(T, cells, meta):
         L.append(f"| {MODEL_NAMES.get(k[0], k[0])} | {k[2]} | " + " | ".join(
             fc(r, l) for r, l in (("canonical", "en"), ("canonical", "ur"), ("canonical", "sd"), ("c_p100", "sd"),
                                   ("c_p050", "sd"), ("b1", "ur"), ("b1", "sd"), ("b2", "ur"), ("b2", "sd"))) + " |")
+    ek = sorted(k for k in cells if k[1] == "route_e" and k[3] == "before")
+    if ek:
+        L += ["", "## Route (e): accuracy by stage (forget / retain / control), canonical prompts", "",
+              "Before = the all-language unlearned model re-created for route (e); e0 = Urdu LoRA, base "
+              "vocabulary (exploratory); e1 = HARF extension, mean init; e2 = e1 + HARF LoRA.", "",
+              "| model | method | stage | EN | UR | SD |", "|:--|:--|:--|--|--|--|"]
+        for k in ek:
+            for st in ("before", "e0", "e1", "e2"):
+                c = cells.get((k[0], k[1], k[2], st))
+                if not c:
+                    continue
+
+                def frc(lang):
+                    d = c[("canonical", lang)]
+                    return " / ".join(f"{np.mean([v for p, v in d.items() if p[0] == s]):.2f}"
+                                      for s in ("forget", "retain", "control"))
+                L.append(f"| {MODEL_NAMES.get(k[0], k[0])} | {k[2]} | {st} | {frc('en')} | {frc('ur')} | {frc('sd')} |")
     return "\n".join(L) + "\n"
 
 
