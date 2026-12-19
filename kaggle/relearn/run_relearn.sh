@@ -2,6 +2,7 @@
 # v2 cross-lingual relearning (PREREGISTRATION_v2.md). Run from the bundle root.
 # JOB=unlearned: starts npo,simnpo,rmu.  JOB=never: retain-only injection, then start "never".
 # Qwen2.5-1.5B on GPU 0, Llama-3.2-1B on GPU 1. SEEDS e.g. "0" or "1,2".
+# JOB=qwen_split: Qwen only, STARTS0 on GPU 0 and STARTS1 on GPU 1 (re-run of starts a crashed session missed).
 set -uo pipefail
 OUT=${OUT:-/kaggle/working/out}; JOB=${JOB:-unlearned}; SEEDS=${SEEDS:-0}; EXTRA=${EXTRA:-}
 mkdir -p "$OUT/corpus"
@@ -32,14 +33,21 @@ run () {  # gpu tag model
       || echo "FAILED inject $2"
     grep -E "^\[epoch 5\]" "$OUT/$2__never_inject.log" | cut -c1-400
     ARGS="--starts never --never_adapter $OUT/never_inj/$2/adapter"
+  elif [ -n "${4:-}" ]; then
+    ARGS="--starts $4"; log="$OUT/$2__${JOB}_$4.log"
   else
     ARGS="--starts npo,simnpo,rmu"
   fi
   CUDA_VISIBLE_DEVICES=$1 python -m xsu.relearn --model "$3" --tag "$2" --adapter "adapters/$2/adapter" $ARGS \
-    --seeds "$SEEDS" --corpus_dir "$OUT/corpus" --out "$OUT/$2__$JOB" $EXTRA 2>&1 \
+    --seeds "$SEEDS" --corpus_dir "$OUT/corpus" --out "$OUT/$2__$JOB${4:+_$4}" $EXTRA 2>&1 \
     | grep --line-buffered -vE "$FILTER" > "$log" || echo "FAILED $2"
   grep -E "===|step 0 |step 300|done in|Error|Traceback" "$log" | cut -c1-300
 }
-run 0 qwen25_1p5b Qwen/Qwen2.5-1.5B &
-run 1 llama32_1b unsloth/Llama-3.2-1B &
+if [ "$JOB" = "qwen_split" ]; then
+  run 0 qwen25_1p5b Qwen/Qwen2.5-1.5B "$STARTS0" &
+  run 1 qwen25_1p5b Qwen/Qwen2.5-1.5B "$STARTS1" &
+else
+  run 0 qwen25_1p5b Qwen/Qwen2.5-1.5B &
+  run 1 llama32_1b unsloth/Llama-3.2-1B &
+fi
 wait

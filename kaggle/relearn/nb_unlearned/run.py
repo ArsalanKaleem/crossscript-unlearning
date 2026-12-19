@@ -1,6 +1,6 @@
 import subprocess
 # v2 relearning (PREREGISTRATION_v2.md). Edited per push; logged in its §8.
-CFG = 'JOB="unlearned" SEEDS="0"'
+CFG = 'JOB="qwen_split" STARTS0="simnpo" STARTS1="rmu" SEEDS="0"'
 cmd = r'''
 set -uo pipefail
 pip install -q -U "transformers>=4.51" peft datasets

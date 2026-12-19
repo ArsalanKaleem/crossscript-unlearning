@@ -98,4 +98,11 @@ an in-band-only analysis is reported alongside.
 
 ## 8. Deviation log
 
-(empty at freeze)
+* 2026-12-20. Seed 0, first sessions (`arsalanabassy/xsu-relearn-never` v1, `xsu-relearn-unlearned` v1).
+  The never-taught notebook completed on both models. In the unlearned notebook, Llama completed all
+  three starts; Qwen completed NPO and then ran out of GPU memory while re-creating the SimNPO model:
+  `relearn.py` freed the model between starts but not the LoRA wrapper that still referenced it.
+  Fix (code only, no design change): delete the wrapper and run garbage collection between starts.
+  Qwen SimNPO and RMU are re-run in a new session, one per GPU (`JOB=qwen_split`), same settings
+  and seed. The analysis script (`analyze_relearn.py`) was committed before these results were
+  downloaded; Llama and Qwen-NPO step-300 lines were seen in the run log before the re-run.

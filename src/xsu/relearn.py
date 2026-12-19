@@ -13,6 +13,7 @@ Step 0 is evaluated once per start. Rows: rows_<start>_step0.jsonl, rows_<start>
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import random
 import time
@@ -147,7 +148,9 @@ def main(argv=None) -> int:
             save()
             model = pm.unload()
             model.load_state_dict(m0)
-        del model, m0
+            del pm
+        del model, m0          # the PeftModel wrapper also held the model: free both before the next start
+        gc.collect()
         if DEV == "cuda":
             torch.cuda.empty_cache()
     print(f"done in {time.time() - t0:.0f}s", flush=True)
