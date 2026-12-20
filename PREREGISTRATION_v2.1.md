@@ -103,4 +103,6 @@ Q1, F1, F2 and F3 form **one Holm family of 4**.
 
 ## 8. Deviation log
 
-(empty)
+* 2026-12-21. Launched as `arsalankaleem/xsu-v21` (one session, T4×2) from bundle dataset
+  `arsalankaleem/xsu-relearn-bundle` (new version with the v2.1 files), after the tag `prereg-v2.1`.
+  No design change.
