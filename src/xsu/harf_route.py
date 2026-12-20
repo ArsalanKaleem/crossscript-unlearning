@@ -126,7 +126,7 @@ def brief(rows):
 # HARF LoRA adaptation (training/lora.py of HARF, on an in-memory model)
 # ---------------------------------------------------------------------------
 
-def harf_adapt(model, tok, texts, steps, new_ids, seed, amp, eval_at=(), on_eval=None):
+def harf_adapt(model, tok, texts, steps, new_ids, seed, amp, eval_at=(), on_eval=None, sched_steps=None):
     from harf.model.inject import is_tied
     from harf.training.lora import NewRowDelta, packed_blocks
     from peft import LoraConfig, get_peft_model
@@ -148,8 +148,9 @@ def harf_adapt(model, tok, texts, steps, new_ids, seed, amp, eval_at=(), on_eval
     need = int(steps * c["batch_size"] * c["grad_accum"] * c["seq_len"] * 1.05)
     blocks = packed_blocks(tok, texts, c["seq_len"], need, seed)
     warm = c["warmup"]
+    T = sched_steps or steps                                 # v2.1: cosine over T, stop at `steps`
     sched = torch.optim.lr_scheduler.LambdaLR(
-        opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(s, steps) / steps)))
+        opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(s, T) / T)))
     scaler = torch.amp.GradScaler("cuda", enabled=amp)
     pm.train()
     bi, t0, log = 0, time.time(), []

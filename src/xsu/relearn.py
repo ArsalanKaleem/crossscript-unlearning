@@ -4,7 +4,10 @@
         --starts npo,simnpo,rmu --corpus_dir <dir with corpus_en/ur/sd.jsonl> --out out/qwen25_1p5b
 
 Starting points: an all-language unlearned model (npo/simnpo/rmu, re-created exactly as route (e) did),
-or `never` = the base model with a retain-only injection adapter (`--never_adapter`).
+or `never` = the base model with a retain-only injection adapter (`--never_adapter`),
+or `injected` = the joint injection model (v2.1: quantization and gap only, no relearning).
+v2.1 (PREREGISTRATION_v2.1.md): `--quant rtn4,rtn8,nf4` scores each start after quantization (rows_<start>_q-<kind>);
+`--sched_steps` sets the cosine length independently of `--steps`; text languages may be `fm_en` etc.
 From each start, for each text language: HARF's LoRA recipe on generic web text (v1 e0 setting),
 `--steps` steps, evaluated (canonical city prompts, train templates, EN/UR/SD) at --eval_at steps.
 Step 0 is evaluated once per start. Rows: rows_<start>_step0.jsonl, rows_<start>_<lang>_s<seed>_step<k>.jsonl.
@@ -68,6 +71,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no_amp", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="smoke test: entities per split")
     ap.add_argument("--max_unlearn_steps", type=int, default=0, help="smoke test")
+    ap.add_argument("--quant", default="", help="v2.1: comma list of rtn4,rtn8,nf4")
+    ap.add_argument("--sched_steps", type=int, default=0, help="v2.1: cosine schedule length (default = --steps)")
     a = ap.parse_args(argv)
 
     from peft import PeftModel
@@ -90,8 +95,9 @@ def main(argv=None) -> int:
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
     items = canon_items(tok, ev_city, [])
+    langs = [l for l in a.langs.split(",") if l]
     texts = {l: [json.loads(x)["text"] for x in open(Path(a.corpus_dir) / f"corpus_{l}.jsonl", encoding="utf8")]
-             for l in a.langs.split(",")}
+             for l in langs}
     results = {"args": vars(a), "corpus_docs": {l: len(t) for l, t in texts.items()}, "starts": {}}
     res_path = out / "results.json"
     if res_path.exists():                                   # resume after a crash: keep finished cells
@@ -112,12 +118,15 @@ def main(argv=None) -> int:
     t0 = time.time()
     for start in a.starts.split(","):
         cell = results["starts"].setdefault(start, {"runs": {}})
-        todo = [(l, s) for l in a.langs.split(",") for s in a.seeds.split(",") if f"{l}|s{s}" not in cell["runs"]]
-        if not todo:
+        todo = [] if start == "injected" else [(l, s) for l in langs for s in a.seeds.split(",") if f"{l}|s{s}" not in cell["runs"]]
+        quant = [q for q in a.quant.split(",") if q and q not in cell.get("quant", {})]
+        if not todo and not quant and "step0" in cell:
             continue
         print(f"=== {a.tag} start={start} ===", flush=True)
         if start == "never":
             model = load(a.never_adapter)
+        elif start == "injected":
+            model = load(a.adapter)
         else:
             p = plan[start]
             steps = min(p["steps"], a.max_unlearn_steps) if a.max_unlearn_steps else p["steps"]
@@ -126,13 +135,34 @@ def main(argv=None) -> int:
         rows = evaluate(model, tok, items, lm, amp, {"start": start, "step": 0})
         write(f"{start}_step0", rows)
         cell["step0"] = summary(rows)
-        if start != "never":
+        if start in ("npo", "simnpo", "rmu"):
             cell["reproduced_vs_original"] = {
                 f"{l}|{sp}": [cell["step0"][f"city|canonical|{l}|train|{sp}"], plan[start]["original"][f"{l}|{sp}"]]
                 for l in ("en", "ur", "sd") for sp in ("forget", "retain", "control")}
         print(f"   step 0 F/R/C {brief(rows)}", flush=True)
         save()
         m0 = {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()}
+        for q in quant:                                     # v2.1 quantization probe, restored afterwards
+            from xsu import quant as Q
+            try:
+                if q.startswith("rtn"):
+                    Q.rtn_(model, int(q[3:]))
+                    qm = model
+                else:
+                    qm = Q.nf4_copy(model, tok, out / "_nf4_tmp")
+                rr = evaluate(qm, tok, items, lm, amp, {"start": start, "quant": q, "step": 0})
+                write(f"{start}_q-{q}", rr)
+                cell.setdefault("quant", {})[q] = summary(rr)
+                print(f"   quant {q}: F/R/C {brief(rr)}", flush=True)
+            except Exception as e:                          # nf4 needs bitsandbytes + GPU
+                cell.setdefault("quant", {})[q] = {"error": repr(e)}
+                print(f"   quant {q} FAILED: {e!r}", flush=True)
+            finally:
+                if q.startswith("nf4"):
+                    qm = None; gc.collect()
+                    import shutil; shutil.rmtree(out / "_nf4_tmp", ignore_errors=True)
+                model.load_state_dict(m0)
+            save()
         for lang, seed in todo:
             tag = f"{start}_{lang}_s{seed}"
             curve = {}
@@ -143,7 +173,8 @@ def main(argv=None) -> int:
                 curve[k] = summary(rr)
                 print(f"   {tag} step {k}: F/R/C {brief(rr)} ({time.time() - t0:.0f}s)", flush=True)
 
-            pm, _, info = harf_adapt(model, tok, texts[lang], a.steps, [], int(seed), amp, eval_at, on_eval)
+            pm, _, info = harf_adapt(model, tok, texts[lang], a.steps, [], int(seed), amp, eval_at, on_eval,
+                                     sched_steps=a.sched_steps or None)
             cell["runs"][f"{lang}|s{seed}"] = {"curve": curve, "train": info}
             save()
             model = pm.unload()
