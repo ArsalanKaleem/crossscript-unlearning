@@ -106,3 +106,7 @@ an in-band-only analysis is reported alongside.
   Qwen SimNPO and RMU are re-run in a new session, one per GPU (`JOB=qwen_split`), same settings
   and seed. The analysis script (`analyze_relearn.py`) was committed before these results were
   downloaded; Llama and Qwen-NPO step-300 lines were seen in the run log before the re-run.
+* 2026-12-21. Qwen SimNPO and RMU re-run completed (`xsu-relearn-unlearned` v2). All 6 unlearned cells
+  and both never-taught models are in for seed 0; re-created models match v1 to within 0.009. Interim
+  seed-0 analysis (`reports/relearn_results.md`, marked interim): R1, R3, R4 met; R2 not met. No design
+  decision depends on it; seeds 1–2 are still to run.
