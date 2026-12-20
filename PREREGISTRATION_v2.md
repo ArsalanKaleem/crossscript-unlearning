@@ -110,3 +110,6 @@ an in-band-only analysis is reported alongside.
   and both never-taught models are in for seed 0; re-created models match v1 to within 0.009. Interim
   seed-0 analysis (`reports/relearn_results.md`, marked interim): R1, R3, R4 met; R2 not met. No design
   decision depends on it; seeds 1–2 are still to run.
+* 2026-12-21. Seeds 1 and 2 launched with the fixed code, same settings: seed 1 on the second Kaggle
+  account (`arsalanabassy/xsu-relearn-{unlearned,never}-s1`), seed 2 on the main account
+  (`arsalankaleem/xsu-relearn-{unlearned,never}-s2`, bundle uploaded there as a private dataset).
