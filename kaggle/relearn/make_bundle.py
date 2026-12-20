@@ -17,13 +17,16 @@ files |= {f"data/multiscript/{p.name}": p for p in (root / "data/multiscript").g
 files["data/route_e_plan.json"] = root / "data/route_e_plan.json"
 files["PREREGISTRATION_v2.md"] = root / "PREREGISTRATION_v2.md"
 files["run_relearn.sh"] = root / "kaggle/relearn/run_relearn.sh"
+files["run_v21.sh"] = root / "kaggle/v21/run_v21.sh"       # v2.1
+files["PREREGISTRATION_v2.1.md"] = root / "PREREGISTRATION_v2.1.md"
 harf = Path(a.harf) / "src/harf"
 files |= {f"vendor/harf/{p.relative_to(harf).as_posix()}": p for p in harf.rglob("*.py")}
 for tag in ("qwen25_1p5b", "llama32_1b"):
     for name in ("adapter_config.json", "adapter_model.safetensors"):
         files[f"adapters/{tag}/adapter/{name}"] = Path(a.adapters) / f"{tag}_joint/adapter/{name}"
-if b"\r\n" in files["run_relearn.sh"].read_bytes():
-    raise SystemExit("CRLF in run_relearn.sh")
+for sh in ("run_relearn.sh", "run_v21.sh"):
+    if b"\r\n" in files[sh].read_bytes():
+        raise SystemExit(f"CRLF in {sh}")
 with zipfile.ZipFile(a.out, "w", zipfile.ZIP_DEFLATED) as z:
     for k, p in sorted(files.items()):
         z.write(p, k)
