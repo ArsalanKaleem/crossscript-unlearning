@@ -106,3 +106,7 @@ Q1, F1, F2 and F3 form **one Holm family of 4**.
 * 2026-12-21. Launched as `arsalankaleem/xsu-v21` (one session, T4×2) from bundle dataset
   `arsalankaleem/xsu-relearn-bundle` (new version with the v2.1 files), after the tag `prereg-v2.1`.
   No design change.
+* 2026-12-22. The first run (kernel version 1) failed after about 12 minutes, before any v2.1 result: the bundle lacked
+  `data/source/entities.jsonl`, which `xsu.format_corpus` reads to exclude study names. Only the retain-only
+  injections had run. Fixed in `kaggle/relearn/make_bundle.py` (one file added, tested from an unpacked bundle);
+  re-run as kernel version 2 with the same configuration. No design change.

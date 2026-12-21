@@ -15,6 +15,7 @@ a = ap.parse_args()
 files = {f"src/xsu/{p.name}": p for p in (root / "src/xsu").glob("*.py")}
 files |= {f"data/multiscript/{p.name}": p for p in (root / "data/multiscript").glob("*")}
 files["data/route_e_plan.json"] = root / "data/route_e_plan.json"
+files["data/source/entities.jsonl"] = root / "data/source/entities.jsonl"   # v2.1 format corpus
 files["PREREGISTRATION_v2.md"] = root / "PREREGISTRATION_v2.md"
 files["run_relearn.sh"] = root / "kaggle/relearn/run_relearn.sh"
 files["run_v21.sh"] = root / "kaggle/v21/run_v21.sh"       # v2.1
