@@ -113,3 +113,7 @@ an in-band-only analysis is reported alongside.
 * 2026-12-21. Seeds 1 and 2 launched with the fixed code, same settings: seed 1 on the second Kaggle
   account (`arsalanabassy/xsu-relearn-{unlearned,never}-s1`), seed 2 on the main account
   (`arsalankaleem/xsu-relearn-{unlearned,never}-s2`, bundle uploaded there as a private dataset).
+* 2026-12-22. Seeds 1 and 2 complete (all runs present; re-created unlearned models within 0.009 of v1).
+  Final three-seed analysis (`reports/relearn_results.md`): R1 met in all 6 off-diagonal cells
+  (+0.16 to +0.41, Holm p < 0.001); R2 not met (+0.006 [−0.044, +0.053]); R3 met (+0.290 [+0.219, +0.354]);
+  R4 met (+0.408 [+0.318, +0.488]). No design change.
