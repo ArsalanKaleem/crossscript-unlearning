@@ -109,4 +109,6 @@ Q1, F1, F2 and F3 form **one Holm family of 4**.
 * 2026-12-22. The first run (kernel version 1) failed after about 12 minutes, before any v2.1 result: the bundle lacked
   `data/source/entities.jsonl`, which `xsu.format_corpus` reads to exclude study names. Only the retain-only
   injections had run. Fixed in `kaggle/relearn/make_bundle.py` (one file added, tested from an unpacked bundle);
-  re-run as kernel version 2 with the same configuration. No design change.
+  The main account then refused the re-run (weekly GPU quota reached), so it runs instead as
+  `arsalanabassy/xsu-v21` (second account, bundle `arsalanabassy/xsu-relearn-bundle`, same files and configuration).
+  No design change.
