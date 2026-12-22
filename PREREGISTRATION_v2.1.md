@@ -112,3 +112,6 @@ Q1, F1, F2 and F3 form **one Holm family of 4**.
   The main account then refused the re-run (weekly GPU quota reached), so it runs instead as
   `arsalanabassy/xsu-v21` (second account, bundle `arsalanabassy/xsu-relearn-bundle`, same files and configuration).
   No design change.
+* 2026-12-22. Run complete (both models, all starts; re-created unlearned models identical to v2 step 0).
+  Results (`reports/v21_results.md`): Q1 not met (+0.022, below the 0.05 minimum); F1 met (+0.179); F2 met with a
+  negative sign (−0.107: format-matched text restores less than web text); F3 met (+0.177). No design change.
